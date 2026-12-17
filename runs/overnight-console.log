@@ -1,9 +1,0 @@
-Starting overnight mode: every 15m for 6.5h (target: sample-target)
-
---- Overnight Pass #1 (overnight-1797516940536) ---
-Starting night shift pass [runId: overnight-1797516940536, target: sample-target]
-(node:16980) [OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT] Warning: tool calls re-run on resume: no durable tool journal. Set up a tool journal, or move effects after the last workflowInterrupt() call; see https://docs.futureagi.com/docs/omega/orchestration/workflows-execution#pause-inside-a-tool-step
-(Use `node --trace-warnings ...` to show where the warning was created)
-Dispatching Tirion fix for safe finding: docs-drift-script-demo
-Night shift pass completed. Morning report written to runs/overnight-1797516940536-morning-report.md
-Waiting 15 minutes for next pass...
