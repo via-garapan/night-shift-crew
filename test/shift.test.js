@@ -5,8 +5,9 @@ import path from "node:path";
 import { collectEvidence } from "../src/evidence.mjs";
 import { dispatchTirionFix } from "../src/tirion-fix.mjs";
 import { runShift, resumeShift } from "../src/workflow.mjs";
+import { generateMorningReport } from "../src/report.mjs";
 import {
-  AgentWorkflowRunner, OmegaRuntime, ProviderRegistry, ToolRegistry,
+  AgentWorkflowRunner, FileOmegaDurableTaskJournalStore, OmegaRuntime, ProviderRegistry, ToolRegistry,
   EchoModelProvider, tool, defineWorkflow, inputStep, toolStep, agentStep, outputStep
 } from "@future-agi/omega-core";
 
@@ -50,8 +51,13 @@ test("Workflow run and checkpoint resume works under offline provider", async ()
   const scoutSpec = { id: "scout", name: "S", instructions: "scout", model: provider.id, tools: [] };
   const reviewerSpec = { id: "reviewer", name: "R", instructions: "reviewer", model: provider.id, tools: [] };
 
+  fs.mkdirSync("runs", { recursive: true });
   const runner = new AgentWorkflowRunner({
     runtime,
+    journal: {
+      store: new FileOmegaDurableTaskJournalStore(path.join("runs", "test-tool-journal.json")),
+      runId: "test-run"
+    },
     agents: [scoutSpec, reviewerSpec]
   });
 
@@ -78,6 +84,14 @@ test("Workflow run and checkpoint resume works under offline provider", async ()
 });
 
 test("Morning report generation creates markdown report", async () => {
+  const evidence = await collectEvidence("sample-target");
+  generateMorningReport({
+    runId: "test-run",
+    targetDir: "sample-target",
+    evidence,
+    fixResult: { success: true, patch: "", testOutput: "ok" },
+    reviewerOutput: "reviewed"
+  });
   const reportPath = path.join("runs", "morning-report.md");
   assert.ok(fs.existsSync(reportPath));
   const content = fs.readFileSync(reportPath, "utf8");

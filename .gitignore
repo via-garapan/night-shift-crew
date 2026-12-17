@@ -6,3 +6,4 @@ runs/*-morning-report.md
 !runs/.gitkeep
 .DS_Store
 runs/overnight-console.log
+runs/*-tool-journal.json

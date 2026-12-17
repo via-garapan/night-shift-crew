@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import {
-  AgentWorkflowRunner, OmegaRuntime, ProviderRegistry, ToolRegistry,
+  AgentWorkflowRunner, FileOmegaDurableTaskJournalStore, OmegaRuntime,
+  ProviderRegistry, ToolRegistry,
   agentStep, defineWorkflow, inputStep, outputStep, toolStep
 } from "@future-agi/omega-core";
 import { collectEvidenceTool } from "./tools.mjs";
@@ -16,6 +17,17 @@ function ensureRunsDir() {
   if (!fs.existsSync(gitkeep)) {
     fs.writeFileSync(gitkeep, "", "utf8");
   }
+}
+
+// Durable tool journal: a succeeded tool call is replayed on resume instead
+// of re-run (kills OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT). One file per runId,
+// kept next to the checkpoint so a resume shares the same journal.
+function toolJournal(runId) {
+  ensureRunsDir();
+  return {
+    store: new FileOmegaDurableTaskJournalStore(path.join("runs", `${runId}-tool-journal.json`)),
+    runId
+  };
 }
 
 function appendJsonl(runId, record) {
@@ -53,6 +65,7 @@ export async function runShift(runId, targetDir = "sample-target") {
 
   const runner = new AgentWorkflowRunner({
     runtime,
+    journal: toolJournal(runId),
     agents: [scoutSpec, reviewerSpec],
     onEvent: async (event) => {
       if (event.kind === "workflow.checkpointed" && event.checkpoint) {
@@ -154,6 +167,7 @@ export async function resumeShift(runId, targetDir = "sample-target") {
 
   const runner = new AgentWorkflowRunner({
     runtime,
+    journal: toolJournal(runId),
     agents: [scoutSpec, reviewerSpec],
     onEvent: (event) => {
       if (event.kind === "workflow.checkpointed") {
