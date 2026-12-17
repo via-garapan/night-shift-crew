@@ -41,6 +41,7 @@ export async function runShift(runId, targetDir = "sample-target") {
   appendJsonl(runId, { event: "shift.start", targetDir });
 
   let latestCheckpoint = null;
+  let drillPaused = false;
   const provider = getModelProvider();
   const tools = new ToolRegistry();
   tools.register(collectEvidenceTool);
@@ -53,11 +54,20 @@ export async function runShift(runId, targetDir = "sample-target") {
   const runner = new AgentWorkflowRunner({
     runtime,
     agents: [scoutSpec, reviewerSpec],
-    onEvent: (event) => {
+    onEvent: async (event) => {
       if (event.kind === "workflow.checkpointed" && event.checkpoint) {
         latestCheckpoint = event.checkpoint;
         saveCheckpointAtomically(event);
-        appendJsonl(runId, { event: "workflow.checkpointed", superstep: event.checkpoint?.superstep });
+        const ckptPath = path.join("runs", `${runId}-checkpoint.json`);
+        fs.writeFileSync(`${ckptPath}.tmp`, JSON.stringify({ checkpoint: event.checkpoint }, null, 2), "utf8");
+        fs.renameSync(`${ckptPath}.tmp`, ckptPath);
+        appendJsonl(runId, { event: "workflow.checkpointed", superstep: event.checkpoint?.superstep, completed: event.checkpoint?.completedNodeIds, next: event.checkpoint?.nextNodeIds });
+        if (process.env.PAUSE_FOR_DRILL === "1" && !drillPaused && (event.checkpoint?.completedNodeIds ?? []).includes("scout")) {
+          drillPaused = true;
+          console.log("PAUSE_FOR_DRILL=1: Scout checkpoint saved, pausing 30s mid-job. Kill the process now, then resume.");
+          appendJsonl(runId, { event: "drill.pause", after: "scout" });
+          await new Promise((res) => setTimeout(res, 30000));
+        }
       }
     }
   });
@@ -94,11 +104,6 @@ export async function runShift(runId, targetDir = "sample-target") {
   }
 
   appendJsonl(runId, { event: "workflow.completed", status: result.status });
-
-  if (process.env.PAUSE_FOR_DRILL === "1") {
-    console.log("PAUSE_FOR_DRILL=1: Pausing 30s after Scout checkpoint for drill...");
-    await new Promise(res => setTimeout(res, 30000));
-  }
 
   const evidenceRes = await collectEvidenceTool.execute({ targetDir });
   let fixResult = { success: false, patch: "", testOutput: "No safe findings to fix", message: "No findings" };
