@@ -1,0 +1,24 @@
+{
+  "name": "night-shift-crew",
+  "version": "1.0.0",
+  "description": "Omega agent crew that works the night shift on SonarQube tech debt and docs drift, handing safe fixes to Tirion",
+  "main": "src/shift.mjs",
+  "scripts": {
+    "test": "node --test test/**/*.test.js",
+    "start": "node src/shift.mjs start pass-1 sample-target",
+    "overnight": "node src/shift.mjs overnight sample-target"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "private": false,
+  "dependencies": {
+    "@future-agi/omega-core": "^1.5.0",
+    "@future-agi/omega-memory": "^1.5.0",
+    "@future-agi/omega-sdk": "^1.5.0"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

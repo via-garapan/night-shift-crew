@@ -1,0 +1,9 @@
+{
+  "name": "sample-target",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "demo:local": "node index.js",
+    "test": "node --test test.js"
+  }
+}
